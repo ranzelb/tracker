@@ -87,11 +87,23 @@ body{isolation:isolate}
 .paw-header h1{margin-right:auto;font-size:clamp(1.65rem,2vw,2.2rem);font-weight:700;letter-spacing:-1px;outline:none;line-height:1.1}
 .paw-header .icon-action,#month-filter{border:1px solid var(--border);background:var(--bg2);box-shadow:var(--panel-shadow)}
 #month-filter{position:relative;border-radius:12px;height:41px}
-#month-filter select{appearance:none;width:100%;padding:0 32px 0 38px;height:100%;border:0;font:600 13px 'DM Sans',system-ui,sans-serif;cursor:pointer;color:var(--txt);outline:none;background:transparent}
-#month-filter option{background:var(--bg2)}
-#month-filter span{position:absolute;left:13px;pointer-events:none;color:var(--txt2)}
-#month-filter span:last-child{left:auto;right:10px}
+#calendar-toggle{display:flex;align-items:center;gap:8px;padding:0 10px;height:100%;white-space:nowrap;font-size:13px;font-weight:600}
 #month-filter svg{width:16px;height:16px}
+#dashboard-calendar{position:absolute;z-index:100;top:calc(100% + 8px);right:0;width:296px;padding:14px;background:var(--bg2);color:var(--txt);border:1px solid var(--border);border-radius:18px;box-shadow:0 12px 36px #48243e25}
+.calendar-month,.calendar-actions{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.calendar-month input{min-width:0;width:auto;max-width:75%;font:inherit;font-weight:600;color:var(--txt);background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:5px}
+.calendar-month button,#calendar-days button{height:36px;text-align:center;border-radius:10px}
+.calendar-month button{width:36px;font-size:23px}
+.calendar-week,#calendar-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.calendar-week{margin:12px 0 5px;text-align:center;color:var(--txt3);font-size:12px}
+#dashboard-calendar button:hover:enabled{background:var(--bg3)}
+#dashboard-calendar button:disabled{opacity:.35;cursor:default}
+#calendar-days button[aria-current=date]{box-shadow:inset 0 0 0 1px var(--pink)}
+#calendar-days button[aria-pressed=true]{background:var(--pink-l);color:var(--pink-d);font-weight:700}
+.calendar-actions{border-top:1px solid var(--border);margin-top:10px;padding-top:6px}
+.calendar-actions button{padding:8px;border-radius:8px;color:var(--pink-d);font-weight:600}
+#ovBudList .category-item{grid-template-columns:minmax(0,1fr) auto}
+[data-theme=dark] #calendar-month{color-scheme:dark}
 .phone-tabs,.compact-only{display:none}
 #section-tabs{display:flex;gap:6px;margin-bottom:20px;border-bottom:1px solid var(--border)}
 #section-tabs button{padding:10px 16px;border-bottom:3px solid transparent;color:var(--txt2);font-weight:600}
@@ -205,9 +217,9 @@ body{isolation:isolate}
   .paw-tools{gap:6px}
   .paw-header .icon-action,#month-filter{height:36px}
   .paw-header .icon-action{width:36px}
-  #month-filter select{font-size:12px;padding-inline:10px 26px}
-  #month-filter span:first-child{display:none}
-  #month-filter span:last-child{right:6px}
+  #calendar-toggle{font-size:12px;padding-inline:8px;gap:4px}
+  #calendar-toggle [data-icon=down]{display:none}
+  #dashboard-calendar{right:-42px;width:min(296px,calc(100vw - 24px))}
   #hamBtn{width:40px;height:40px}
   .phone-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--border);box-shadow:0 -5px 25px #75355208;z-index:500}
   .phone-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--txt3);min-height:50px}
@@ -255,7 +267,7 @@ body{isolation:isolate}
   #page-overview .balance-actions button{font-size:12px}
   .balance-actions svg{width:16px}
   .balance-name{font-size:12px;gap:0}
-  #month-filter select{font-size:11px}
+  #calendar-toggle{font-size:11px}
 }
 @media(min-width:1201px) and (max-width:1350px){
   .saving-cat{width:38%;bottom:19%;right:.5%}

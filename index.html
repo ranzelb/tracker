@@ -47,7 +47,17 @@
   <button id="hamBtn" type="button" class="icon-action compact-only" aria-controls="SB" aria-expanded="false" aria-label="Expand menu" title="Expand menu" data-icon="menu" onclick="openMobMenu(this)"></button>
   <h1 id="tpTitle" tabindex="-1">Dashboard</h1>
   <div class="paw-tools">
-    <label id="month-filter"><span data-icon="calendar"></span><select id="dash-month" aria-label="Dashboard month" onchange="renderOV()"></select><span data-icon="down"></span></label>
+    <div id="month-filter">
+      <button id="calendar-toggle" aria-label="Choose dashboard date" aria-expanded="false" aria-controls="dashboard-calendar"><span data-icon="calendar"></span><span id="calendar-label"></span><span data-icon="down"></span></button>
+      <section id="dashboard-calendar" aria-label="Dashboard calendar" hidden>
+        <div class="calendar-month"><button type="button" id="calendar-prev" aria-label="Previous month">‹</button>
+          <input type="month" id="calendar-month" aria-label="Calendar month and year" min="0001-01">
+          <button type="button" id="calendar-next" aria-label="Next month">›</button></div>
+        <div class="calendar-week" aria-hidden="true"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+        <div id="calendar-days"></div>
+        <div class="calendar-actions"><button id="calendar-today">Today</button><button id="calendar-whole">View whole month</button></div>
+      </section>
+    </div>
     <button class="icon-action" id="theme-button" onclick="toggleTheme(event)" aria-label="Change theme"></button>
   </div>
 </header>
@@ -89,7 +99,7 @@
       <div id="ovRecent"></div>
     </section>
     <section class="dash-panel">
-      <div class="panel-heading"><h2>Budget progress</h2><button class="panel-link" onclick="gp('mine')">Budgets <span data-icon="arrow"></span></button></div>
+      <div class="panel-heading"><h2 id="budget-progress-title">Budget progress</h2><button class="panel-link" onclick="gp('mine')">Budgets <span data-icon="arrow"></span></button></div>
       <div id="ovBudList"></div>
     </section>
   </div>
@@ -1111,6 +1121,7 @@
 <script src="./js/finance.js"></script>
 <script src="./js/supabase.js"></script>
 <script src="./js/transactions.js"></script>
+<script src="./js/calendar.js"></script>
 <script src="./js/dashboard.js"></script>
 <script src="./js/navigation.js"></script>
 <script src="./js/app.js"></script>

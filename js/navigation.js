@@ -51,12 +51,7 @@ function initNavigation() {
     button.innerHTML=pawIcon(group.icon)+group.title
     links.append(button)
   }
-  const monthPicker=document.getElementById('dash-month')
-  const now=new Date()
-  for(let offset=0;offset<12;offset++){
-    const date=new Date(now.getFullYear(),now.getMonth()-offset,1)
-    monthPicker.add(new Option(date.toLocaleDateString('en-PH',{month:'long',year:'numeric'}),localDate(date).slice(0,7)))
-  }
+  initDashboardCalendar()
   let dark=false
   try {dark=localStorage.getItem('paw-theme')==='dark'} catch {}
   applyTheme(dark)
@@ -111,6 +106,7 @@ function showNavigation(page){
   document.getElementById('more-links').classList.toggle('selected',!['overview','mine','mysavings'].includes(mainPage))
   document.getElementById('tpTitle').textContent=group.title
   document.getElementById('month-filter').hidden=page!=='overview'
+  if(page!=='overview')closeDashboardCalendar()
   const tabs=document.getElementById('section-tabs')
   tabs.replaceChildren()
   tabs.hidden=Object.keys(group.pages).length===1

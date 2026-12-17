@@ -10,13 +10,20 @@ function toggleBalance(){
   showBalance()
 }
 
-function showBalance(){
+function accountCashFlow(period){
+  return ledgerEntries().filter(r=>r.accountId && ['Income','Expense'].includes(r.kind) && period.includes(r))
+}
+
+function showBalance(period=dashboardPeriod(),flow=accountCashFlow(period)){
   const accounts=S.accounts.filter(account=>account.uid==='u1')
-  const total=accounts.reduce((sum,account)=>sum+accountFigures(account).balance,0)
+  const total=period.historical?flow.reduce((sum,r)=>sum+(r.type==='income'?1:-1)*moneyCents(r.amt),0)/100:
+    accounts.reduce((sum,account)=>sum+accountFigures(account).balance,0)
+  const label=period.historical?'Net account cash flow':'My account balance'
+  document.querySelector('.balance-name-label').textContent=label
   const toggle=document.getElementById('balance-toggle')
-  toggle.setAttribute('aria-label',hideBalance?'Show balance':'Hide balance')
+  toggle.setAttribute('aria-label',(hideBalance?'Show ':'Hide ')+label.toLowerCase())
   toggle.innerHTML=pawIcon(hideBalance?'hidden':'eye')
-  document.getElementById('ov-balance').textContent=hideBalance?'••••••':accounts.length?P(total):'—'
+  document.getElementById('ov-balance').textContent=hideBalance?'••••••':accounts.length||period.historical?P(total):'—'
   document.querySelector('#ov-accounts span').textContent=accounts.length?'View accounts':'Open accounts'
 }
 
@@ -60,14 +67,6 @@ function quickAction(type){
   dialog.showModal()
 }
 
-function dashboardPeriod(){
-  const today=tod()
-  const month=document.getElementById('dash-month').value||today.slice(0,7)
-  const [year,number]=month.split('-').map(Number)
-  const days=month===today.slice(0,7)?Number(today.slice(-2)):new Date(year,number,0).getDate()
-  return {month,days,includes:row=>row.date?.startsWith(month+'-')&&row.date<=today}
-}
-
 function summaryRow(icon,title,subtitle,amount,page){
   return `<button class="summary-item" onclick="gp('${page}')">
     <span class="summary-symbol tone-${icon}">${pawIcon(icon)}</span>
@@ -83,23 +82,33 @@ function renderOV(){
   const planned=budgets.reduce((sum,b)=>sum+b.amt,0)
   const saved=S.goals.reduce((sum,g)=>sum+goalTotal(g),0)
   const change=S.goals.flatMap(g=>g.contributions).filter(period.includes).reduce((sum,c)=>sum+c.amt,0)
-  const month=monthName(period.month+'-01')
-  showBalance()
+  const ownExpenses=expenses.filter(e=>e.uid===AU)
+  const flow=accountCashFlow(period)
+  showBalance(period,flow)
   document.getElementById('ov-stats').innerHTML=[
-    summaryRow('budget','My active budgets',budgets.length+' active '+(budgets.length===1?'plan':'plans'),planned,'mine'),
-    summaryRow('expense','Budget expenses','Both partners · '+month,spending,'reports'),
-    summaryRow('heart','Shared savings',S.goals.length+(S.goals.length===1?' goal · ':' goals · ')+(change>0?'+':'')+P(change)+' in '+month.split(' ')[0],saved,'shared')
+    period.historical?summaryRow('budget','My budget expenses',period.label,ownExpenses.reduce((sum,e)=>sum+e.amt,0),'mine'):
+      summaryRow('budget','My active budgets',budgets.length+' active '+(budgets.length===1?'plan':'plans'),planned,'mine'),
+    summaryRow('expense','Budget expenses','Both partners · '+period.label,spending,'reports'),
+    period.historical?summaryRow('heart','Shared savings activity',period.label,change,'shared'):
+      summaryRow('heart','Shared savings',(change>0?'+':'')+P(change)+' · '+period.label,saved,'shared')
   ].join('')
-  drawCashFlow(period)
-  drawCategories(expenses,spending)
-  showProgress(budgets,saved)
+  drawCashFlow(period,flow)
+  drawCategories(expenses,spending,period)
+  document.getElementById('budget-progress-title').textContent=period.historical?'My spending by budget':'Budget progress'
+  if(period.historical){
+    const totals=new Map()
+    for(const e of ownExpenses)totals.set(e.bid,(totals.get(e.bid)||0)+moneyCents(e.amt))
+    document.getElementById('ovBudList').innerHTML=[...totals].sort((a,b)=>b[1]-a[1]).map(([id,cents])=>
+      `<div class="category-item"><span>${esc(getBudget(id)?.title||'Unassigned budget')}</span><b>${P(cents/100)}</b></div>`
+    ).join('')||'<p class="quiet">No personal budget spending for this period.</p>'
+  }else showProgress(budgets,saved)
   const recent=expenses.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5)
   document.getElementById('ovRecent').innerHTML=recent.map(e=>{
     const category=getCat(e.catId)
     return `<div class="expense-item"><span class="expense-icon">${esc(category.icon)}</span>
       <div><b>${esc(e.desc)}</b><small>${esc(USERS[e.uid]?.name)} · ${fmtD(e.date)}</small></div>
       <strong>−${P(e.amt)}</strong></div>`
-  }).join('')||'<p class="quiet">No budget expenses for this month.</p>'
+  }).join('')||`<p class="quiet">No budget expenses for ${period.label}.</p>`
 }
 
 function showProgress(budgets,saved){
@@ -114,7 +123,7 @@ function showProgress(budgets,saved){
   }).join('')||'<button class="empty-action" onclick="openModal(\'m-newBudget\',\'mine\')">+ Create your first budget</button>'
 }
 
-function drawCategories(expenses,total){
+function drawCategories(expenses,total,period){
   const categories=new Map()
   for(const e of expenses){
     const name=e.custCat||getCat(e.catId).name
@@ -139,7 +148,7 @@ function drawCategories(expenses,total){
     datasets:[{data:slices.map(([,amt])=>amt),backgroundColor:dashboardColors,borderColor:getComputedStyle(wrapper).getPropertyValue('--bg2'),borderWidth:3,borderRadius:4}]},options})
   document.getElementById('ovCatList').innerHTML=slices.map(([name,amount],index)=>
     `<div class="category-item"><i style="background:${dashboardColors[index]}"></i><span>${esc(name)}</span><b>${P(amount)}</b></div>`
-  ).join('')||'<p class="quiet">No spending recorded this month.</p>'
+  ).join('')||`<p class="quiet">No spending recorded for ${period.label}.</p>`
 }
 
 function changeFlow(mode){
@@ -147,23 +156,22 @@ function changeFlow(mode){
   drawCashFlow(dashboardPeriod())
 }
 
-function drawCashFlow(period){
+function drawCashFlow(period,transactions=accountCashFlow(period)){
   document.querySelectorAll('#flow-type button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===cashChartMode)))
-  const transactions=ledgerEntries().filter(r=>r.accountId && ['Income','Expense'].includes(r.kind) && period.includes(r))
   const series=[
     {type:'income',label:'Income',color:'#36a88e',values:Array(period.days).fill(0)},
     {type:'expense',label:'Expenses',color:'#e65d8c',values:Array(period.days).fill(0)}
   ]
   for (const entry of transactions){
     const line=series.find(s=>s.type===entry.type)
-    if(line) line.values[Number(entry.date.slice(-2))-1]+=entry.amt
+    if(line) line.values[period.daily?0:Number(entry.date.slice(-2))-1]+=entry.amt
   }
   document.getElementById('cash-totals').innerHTML=series.map(s=>
     `<span><i style="background:${s.color}"></i>${s.label} <b>${P(s.values.reduce((a,b)=>a+b,0))}</b></span>`
   ).join('')
   const empty=document.getElementById('ovCF-empty')
   empty.hidden=transactions.length>0 && typeof Chart!=='undefined'
-  empty.textContent=typeof Chart==='undefined'?'Chart unavailable':'No account transactions this month'
+  empty.textContent=typeof Chart==='undefined'?'Chart unavailable':'No account transactions for '+period.label
   const options=bOpts(CC())
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) options.animation=false
   const text=getComputedStyle(document.documentElement).getPropertyValue('--txt3')
@@ -186,6 +194,6 @@ function drawCashFlow(period){
       borderWidth:lines?2.5:0,borderRadius:4,hidden:!transactions.length}
   })
   const shortMonth=monthName(period.month+'-01').slice(0,3)
-  const labels=Array.from({length:period.days},(_,day)=>shortMonth+' '+(day+1))
+  const labels=period.daily?[period.label]:Array.from({length:period.days},(_,day)=>shortMonth+' '+(day+1))
   mkChart('ovCF',{type:cashChartMode,data:{labels,datasets},options})
 }
