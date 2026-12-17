@@ -41,7 +41,7 @@ function bOpts(cc){
   return{responsive:true,maintainAspectRatio:false,animation:{duration:700,easing:'easeOutQuart'},
     plugins:{legend:{display:false},tooltip:{backgroundColor:cc.bg2,titleColor:cc.txt,bodyColor:cc.txt2,borderColor:cc.border,borderWidth:1.5,cornerRadius:12,padding:11,titleFont:{family:'Quicksand',weight:'700',size:13},bodyFont:{family:'DM Sans',size:12}}},
     scales:{x:{grid:{display:false},ticks:{color:cc.txt3,font:{family:'DM Sans',size:11}},border:{display:false}},
-            y:{grid:{color:cc.border+'55'},ticks:{color:cc.txt3,font:{family:'DM Sans',size:11},callback:v=>'₱'+Math.round(v/1000)+'k'},border:{display:false}}}}
+            y:{grid:{color:cc.border+'55'},ticks:{color:cc.txt3,font:{family:'DM Sans',size:11},callback:compactPesos},border:{display:false}}}}
 }
 function dOpts(cc){return{responsive:true,maintainAspectRatio:false,cutout:'68%',animation:{duration:700},plugins:{legend:{display:false},tooltip:{backgroundColor:cc.bg2,titleColor:cc.txt,bodyColor:cc.txt2,borderColor:cc.border,borderWidth:1.5,cornerRadius:12,padding:11}}}}
 function pinkGrad(ctx,h=200){const g=ctx.createLinearGradient(0,0,0,h);const c=CC();g.addColorStop(0,c.g1);g.addColorStop(1,c.g2);return g}
@@ -120,32 +120,7 @@ function getPM(groupId){return document.querySelector(`#${groupId} .pm-btn.sel`)
 
 // ─── NAVIGATION ──────────────────────────────────────────
 let CUR='overview'
-const PM={
-  overview:{t:'Overview',s:'Your financial snapshot'},
-  mine:{t:'My Budget 👤',s:'Personal budget cycles'},
-  partner:{t:'Partner Budget 💑',s:"Partner's budget overview"},
-  shared:{t:'Shared Goals 🎯',s:'Shared financial goals'},
-  datebudget:{t:'Monthly Date Budget 💑',s:'Shared budget for dates & relationship activities'},
-  reports:{t:'Reports & History 📈',s:'Spending comparison and full history'},
-  categories:{t:'Categories 🏷️',s:'Manage custom expense categories'},
-  todo:{t:'To-Do & Schedule ✅',s:'Tasks, reminders, and calendar'},
-  wishlist:{t:'Wishlist 🛍️',s:'Items you want to buy or save for'},
-  profile:{t:'Profile ⚙️',s:'Account settings'},
-}
-function gp(page,btn){
-  CUR=page
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'))
-  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'))
-  const el=document.getElementById('page-'+page);if(el)el.classList.add('active')
-  const activeButton = Array.from(document.querySelectorAll('.nav-scroll .nb'))
-    .find(item => item.getAttribute('onclick')?.startsWith("gp('" + page + "'"))
-  activeButton?.classList.add('active')
-  const m=PM[page]||{}
-  document.getElementById('tpTitle').textContent=m.t||page
-  document.getElementById('tpSub').textContent=m.s||''
-  closeMobMenu()   // auto-close drawer on navigate
-  renderPage(page)
-}
+
 function renderPage(p){
   if(p==='overview')  renderOV()
   if(p==='mine')      renderBP('mine')
@@ -164,84 +139,6 @@ function renderPage(p){
   if(p==='partnermoney') renderWallet('partner')
 }
 
-// ─── THEME ────────────────────────────────────────────────
-let DARK=true
-function toggleTheme(e){CP(e);DARK=!DARK;document.documentElement.setAttribute('data-theme',DARK?'dark':'light');document.getElementById('themeEm').textContent=DARK?'🌙':'☀️';document.getElementById('ttTrack').classList.toggle('on',!DARK);setTimeout(()=>renderPage(CUR),60)}
-
-// ─── SIDEBAR TOGGLE (desktop) ────────────────────────────
-let SBopen=true
-// ─── SIDEBAR TOGGLE (all breakpoints) ────────────────────
-
-
-function toggleSB(){
-  const w=window.innerWidth
-  if(w<=1024){
-    // Tablet / mobile: use drawer mode
-    toggleMobMenu()
-  } else {
-    // Desktop: collapse to icon-only
-    SBopen=!SBopen
-    document.getElementById('SB').classList.toggle('col',!SBopen)
-    document.getElementById('MC').classList.toggle('wide',!SBopen)
-  }
-}
-
-function toggleMobMenu(){
-  const sb=document.getElementById('SB')
-  const isOpen=sb.classList.contains('mob-open')
-  if(isOpen){ closeMobMenu() } else { openMobMenu() }
-}
-
-function openMobMenu(){
-  const sb=document.getElementById('SB')
-  const bd=document.getElementById('mobBd')
-  const btn=document.getElementById('hamBtn')
-  if(sb){
-    sb.classList.add('mob-open')
-    // Force z-index inline as a backup (overrides any CSS conflicts)
-    sb.style.zIndex='2000'
-    sb.style.pointerEvents='auto'
-    sb.style.transform='translateX(0)'
-  }
-  if(bd){
-    bd.classList.add('show')
-    bd.style.zIndex='1200'  // always below open sidebar
-  }
-  if(btn)btn.classList.add('open')
-  document.body.style.overflow='hidden'
-}
-
-function closeMobMenu(){
-  const sb=document.getElementById('SB')
-  const bd=document.getElementById('mobBd')
-  const btn=document.getElementById('hamBtn')
-  if(sb){
-    sb.classList.remove('mob-open')
-    // Clear inline styles so CSS takes over for closed state
-    sb.style.zIndex=''
-    sb.style.transform=''
-    sb.style.pointerEvents=''
-  }
-  if(bd){
-    bd.classList.remove('show')
-    bd.style.zIndex=''
-  }
-  if(btn)btn.classList.remove('open')
-  document.body.style.overflow=''
-}
-
-// Close drawer when window resizes to desktop
-window.addEventListener('resize',()=>{
-  if(window.innerWidth>=1280){
-    closeMobMenu()
-    // Restore desktop state
-    const sb=document.getElementById('SB')
-    const mc=document.getElementById('MC')
-    if(sb){sb.style.transform='';sb.classList.remove('col')}
-    if(mc)mc.classList.remove('wide')
-    SBopen=true
-  }
-})
 
 // Swipe to close drawer on mobile/tablet
 ;(function(){
@@ -290,6 +187,7 @@ function updateSBAv(){
     if(imgEl)imgEl.style.display='none'
   }
   document.getElementById('sbName').textContent=u.name
+  document.querySelector('.balance-name-label').textContent=AU==='u1'?'My account balance':USERS.u1.name+' · account balance'
 }
 
 // ─── OVERVIEW ────────────────────────────────────────────
@@ -3277,7 +3175,7 @@ async function saveAccount(e){
     if(data){acct.id=data.id;acct.createdAt=data.created_at||acct.createdAt}
   }
   S.accounts.push(acct)
-  cm('m-addAccount');toast(`"${name}" account created! 🏧`);renderAccounts()
+  cm('m-addAccount');toast(`"${name}" account created! 🏧`);renderPage(CUR)
 }
 
 async function deleteAccount(aid){
@@ -3294,7 +3192,7 @@ async function deleteAccount(aid){
   if(SB_READY&&AU_SB_ID)await _sb.from('financial_accounts').delete().eq('id',aid)
   S.accounts=S.accounts.filter(a=>a.id!==aid)
   toast('Account deleted 🗑️')
-  if(totalLinked)await Promise.all([loadAllDataFromSB(),loadDateBudgetFromSB()]); else renderAccounts()
+  if(totalLinked)await Promise.all([loadAllDataFromSB(),loadDateBudgetFromSB()]); else renderPage(CUR)
 }
 
 function openAddAcctTxn(aid,type){
@@ -3341,7 +3239,7 @@ async function saveAcctTxn(e){
   }
   if(!acct.transactions)acct.transactions=[]
   acct.transactions.unshift(txn)
-  cm('m-addAcctTxn');toast(`Transaction saved! ${_acctTxnType==='income'?'💚':'❤️'}`);renderAccounts()
+  cm('m-addAcctTxn');toast(`Transaction saved! ${_acctTxnType==='income'?'💚':'❤️'}`);renderPage(CUR)
 }
 
 async function deleteAcctTxn(aid,tid){
@@ -3349,7 +3247,7 @@ async function deleteAcctTxn(aid,tid){
   const acct=S.accounts.find(a=>a.id===aid);if(!acct)return
   if(SB_READY&&AU_SB_ID)await _sb.from('account_transactions').delete().eq('id',tid)
   acct.transactions=(acct.transactions||[]).filter(t=>t.id!==tid)
-  toast('Transaction deleted 🗑️');renderAccounts()
+  toast('Transaction deleted 🗑️');renderPage(CUR)
 }
 
 function renderAccounts(){
@@ -3475,10 +3373,8 @@ window.addEventListener('DOMContentLoaded',()=>{
     const p1=localStorage.getItem('pairly_photo_u1'); if(p1) USERS.u1.photo=p1
     const p2=localStorage.getItem('pairly_photo_u2'); if(p2) USERS.u2.photo=p2
   }catch(e){}
-  document.getElementById('staticDate').textContent=new Date().toLocaleDateString('en-PH',{weekday:'short',month:'long',day:'numeric',year:'numeric'})
-  document.getElementById('ttTrack').classList.toggle('on',!DARK)
+  initNavigation()
   document.querySelectorAll('input[type=date]').forEach(i=>{if(!i.value)i.value=tod()})
-  initPetals()
   // Supabase CDN is in <head> — init immediately
   _initSBClient()
   if(SB_READY){
@@ -3830,32 +3726,3 @@ async function loadAllDataFromSB(){
     renderPage(CUR)
   }catch(renderErr){ console.warn('Post-load render error:',renderErr) }
 }
-
-
-// ═══════════════════════════════════════════════════════════
-//  🔌 SUPABASE CONFIGURATION — REPLACE THESE TWO VALUES
-// ═══════════════════════════════════════════════════════════
-function initPetals(){
-  const canvas=document.getElementById('petalsCanvas')
-  if(!canvas)return
-  const isDark=document.documentElement.getAttribute('data-theme')==='dark'
-  // Petal shapes — mix of flower petals, sakura, hearts, sparkles
-  const shapes=['🌸','🌺','🍀','💮','🌷','✨','🌼','💕','🐾','⭐']
-  const count=window.innerWidth<600?8:16
-  canvas.innerHTML=''
-  for(let i=0;i<count;i++){
-    const el=document.createElement('div')
-    el.className='petal'
-    el.textContent=shapes[i%shapes.length]
-    // Randomise position, size, speed, delay
-    const left  = Math.random()*100
-    const delay = Math.random()*18
-    const dur   = 10+Math.random()*18
-    const size  = 11+Math.random()*10
-    el.style.cssText=`left:${left}%;font-size:${size}px;animation-delay:${delay}s;animation-duration:${dur}s;opacity:0`
-    canvas.appendChild(el)
-  }
-}
-// Re-init petals when theme toggles (already called via toggleTheme → renderPage)
-const _origToggleTheme=toggleTheme
-// Note: toggleTheme is already defined above; petals reinit on re-render handled inline

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 232" fill="none">
+ <defs>
+  <linearGradient id="pink" x2=".22" y2="1"><stop stop-color="#ffbfd1"/><stop offset="1" stop-color="#ff87a6"/></linearGradient>
+  <linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#ffe49a"/><stop offset="1" stop-color="#ffb845"/></linearGradient>
+  <g id="shine" fill="#fff8e9"><path d="M0-12Q2-2 10 0Q2 2 0 12Q-2 2-10 0Q-2-2 0-12Z"/></g>
+  <g id="coin" stroke="#b96640" stroke-width="2.6">
+   <circle r="22" fill="#f59638"/><circle cy="-3" r="21" fill="url(#gold)"/>
+   <circle cy="-3" r="15" stroke="#ef9835" stroke-width="2"/>
+   <path d="M-10-13Q-5-18 4-17" stroke="#fff7c9" stroke-linecap="round"/>
+   <path d="M-4 5V-11H1A5 5 0 0 1 1-1H-4M-8-8H9M-8-5H9" stroke="#c07929" stroke-linecap="round" stroke-width="2"/>
+  </g>
+ </defs>
+ <ellipse cx="166" cy="208" rx="131" ry="12" fill="#ce537c" opacity=".16"/>
+ <use href="#shine" x="53" y="61"/><use href="#shine" x="285" y="96"/>
+ <use href="#shine" transform="translate(88 27) scale(.62)"/><use href="#shine" transform="translate(35 126) scale(.7)"/>
+ <g stroke="#643e43" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Curled, striped tail -->
+  <path d="M214 176C275 203 269 150 272 136C278 111 305 123 299 152C294 197 264 219 210 199Z" fill="#fff8ec"/>
+  <path d="M271 150Q284 147 298 156L295 166Q282 158 270 161Z" fill="#edaa68" stroke="none"/>
+  <path d="M264 175L286 184L278 192L254 182Z" fill="#edaa68" stroke="none"/>
+  <path d="M124 201C106 193 118 136 147 111L219 103Q251 125 251 178Q263 193 251 201Z" fill="#fff7ed"/>
+  <path d="M229 176Q253 176 256 191Q258 205 241 205H222Q212 203 215 195" fill="#fff7ed"/>
+  <path d="M238 204L239 198M247 203L247 198" stroke-width="2.2"/>
+  <!-- Kitten -->
+  <path d="M111 75Q107 42 116 22Q122 11 155 39Q178 32 198 39Q221 16 233 18Q242 21 242 66Q263 95 242 116Q225 134 179 135Q137 136 113 119Q95 102 111 75Z" fill="#fff9ee"/>
+  <path d="M116 60Q115 36 120 28Q128 31 143 45Z" fill="#ffacb7" stroke="none"/>
+  <path d="M211 45Q222 32 231 28Q235 36 234 58Z" fill="#ffacb7" stroke="none"/>
+  <path d="M155 41Q159 57 165 55Q170 54 167 38L177 37Q178 56 183 56Q189 56 189 38L198 41Q194 64 205 67Q227 73 239 64Q241 26 233 20Q225 16 198 41Q179 34 155 41Z" fill="#f4bb80" stroke="none"/>
+  <path d="M214 45Q223 33 231 28Q235 37 234 57Z" fill="#ffadb1" stroke="none"/>
+  <ellipse cx="147" cy="96" rx="12" ry="6" fill="#ffb2b3" stroke="none"/>
+  <ellipse cx="218" cy="94" rx="12" ry="6" fill="#ffb2b3" stroke="none"/>
+  <path d="M141 83Q149 72 158 83M204 82Q211 71 220 82" stroke-width="4.5"/>
+  <path d="M173 94Q180 102 184 91Q189 101 196 93"/>
+  <path d="M181 86H187L184 90Z" fill="#a26061" stroke-width="2.5"/>
+  <path d="M128 91L107 86M127 98L105 100M234 90L254 85M236 97L257 100" stroke-width="2.4"/>
+  <!-- Piggy bank -->
+  <path d="M195 151Q210 143 212 157Q212 167 206 164Q199 160 215 151Q223 147 226 155" stroke="#a44f67"/>
+  <path d="M76 132Q82 119 102 114L104 97Q117 97 130 112C166 106 203 125 203 154Q204 178 187 188L186 204Q180 209 166 206L162 195Q143 201 119 196L115 207H97L93 191Q73 184 69 169H60Q55 168 55 153Q55 140 62 140H72Z" fill="url(#pink)"/>
+  <path d="M108 106L110 120L122 114Z" fill="#ec7097" stroke="none"/>
+  <path d="M136 122Q150 120 163 124" stroke-width="5"/>
+  <path d="M81 132Q85 126 93 123" stroke="#ffe3ec"/>
+  <ellipse cx="92" cy="147" rx="3.5" ry="5.5" fill="#643e43" stroke="none"/>
+  <path d="M64 149V158" stroke-width="3"/>
+  <ellipse cx="99" cy="160" rx="10" ry="5.5" fill="#f4628d" stroke="none"/>
+  <path d="M133 164C125 156 135 146 143 155C151 146 161 156 153 164L143 174Z" fill="#fff0f2" stroke="none"/>
+  <path d="M215 130Q199 129 190 141Q181 154 192 160Q207 170 222 149" fill="#fff9ee"/>
+  <path d="M192 159L196 154M199 162L202 157" stroke-width="2"/>
+ </g>
+ <use href="#coin" transform="translate(63 99) rotate(-24) scale(.78)"/>
+ <use href="#coin" transform="translate(247 191) rotate(15) scale(.92)"/>
+ <path d="M272 48C262 35 247 50 271 64C296 53 285 35 272 48" fill="#ef658f"/>
+</svg>
