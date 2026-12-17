@@ -17,11 +17,13 @@
 <div class="shell">
 <aside id="SB" class="paw-menu" aria-label="Main menu">
   <div class="brand-row">
-    <button class="paw-brand" onclick="gp('overview')"><img class="brand-logo" src="styles/rk-logo.jpg" width="38" height="38" alt="">RK Paw Budget</button>
-    <button class="icon-action compact-only" onclick="closeMobMenu()" aria-label="Close menu" data-icon="close"></button>
+    <button type="button" class="paw-brand" id="menu-emblem" onclick="collapseMenu()" aria-label="RK Paw Budget, collapse menu" title="Collapse menu" aria-controls="main-links menu-user" aria-expanded="true">
+      <img class="brand-logo" src="styles/rk-logo.jpg" width="38" height="38" alt="">
+      <span>RK Paw Budget</span><span class="emblem-chevron" data-icon="next"></span>
+    </button>
   </div>
   <nav class="paw-links" aria-label="Main" id="main-links"></nav>
-  <div class="paw-user">
+  <div class="paw-user" id="menu-user">
     <button class="paw-link" data-page="profile" onclick="gp('profile')"><span data-icon="settings"></span>Settings</button>
     <button class="paw-link" onclick="switchAcc(event);closeMobMenu()"><span data-icon="switch"></span>Switch view</button>
     <div class="user-row">
@@ -38,11 +40,11 @@
   <button data-page="mine" onclick="gp('mine')"><span data-icon="budget"></span>Budgets</button>
   <button class="quick-plus" onclick="quickAction('menu')" aria-label="Add a transaction"><span data-icon="plus"></span></button>
   <button data-page="mysavings" onclick="gp('mysavings')"><span data-icon="save"></span>Savings</button>
-  <button id="more-links" onclick="openMobMenu()" aria-controls="SB" aria-expanded="false"><span data-icon="menu"></span>More</button>
+  <button id="more-links" onclick="openMobMenu(this)" aria-controls="SB" aria-expanded="false"><span data-icon="menu"></span>More</button>
 </nav>
 <main class="paw-main" id="MC">
 <header class="paw-header">
-  <button id="hamBtn" class="icon-action compact-only" aria-controls="SB" aria-expanded="false" aria-label="Open menu" data-icon="menu" onclick="openMobMenu()"></button>
+  <button id="hamBtn" type="button" class="icon-action compact-only" aria-controls="SB" aria-expanded="false" aria-label="Expand menu" title="Expand menu" data-icon="menu" onclick="openMobMenu(this)"></button>
   <h1 id="tpTitle" tabindex="-1">Dashboard</h1>
   <div class="paw-tools">
     <label id="month-filter"><span data-icon="calendar"></span><select id="dash-month" aria-label="Dashboard month" onchange="renderOV()"></select><span data-icon="down"></span></label>

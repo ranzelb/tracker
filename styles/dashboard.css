@@ -53,8 +53,23 @@ body{isolation:isolate}
 .paw-menu{position:fixed;inset:0 auto 0 0;background:var(--bg2);border-right:1px solid var(--border);
   z-index:1300;width:var(--sb);display:flex;flex-direction:column;padding:0 16px 16px;overflow-y:auto}
 .brand-row,.paw-header{height:92px;flex:none;justify-content:space-between}
-.paw-menu .paw-brand{gap:9px;font:700 18px 'Quicksand',system-ui,sans-serif;letter-spacing:-.6px;padding:0 6px;white-space:nowrap}
-.paw-brand .brand-logo{width:38px;height:38px;flex:none;object-fit:contain;border-radius:8px}
+.paw-menu .paw-brand,#hamBtn{
+  background:linear-gradient(125deg,var(--bg2),var(--pink-l));color:var(--pink-d);
+  border:1px solid color-mix(in srgb,var(--pink) 32%,var(--bg2));
+  box-shadow:inset 0 0 0 2px var(--bg2),0 2px 5px #73334e12
+}
+.paw-menu .paw-brand{width:100%;gap:7px;font:700 17px 'Quicksand',system-ui,sans-serif;letter-spacing:-.6px;padding:6px 9px 6px 6px;white-space:nowrap;border-radius:28px}
+.paw-brand .brand-logo{width:38px;height:38px;flex:none;object-fit:contain;border-radius:50%;background:white}
+.emblem-chevron{margin-left:auto;transform:rotate(180deg)}
+.emblem-chevron svg{width:14px;height:14px}
+.paw-menu .paw-brand:hover,#hamBtn:hover{border-color:var(--pink)}
+#hamBtn{width:44px;height:44px;border-radius:15px}
+@media(min-width:981px){
+  .menu-collapsed .paw-menu{display:none}
+  .menu-collapsed .paw-main{margin-left:0}
+  .menu-collapsed .petals-canvas{left:0}
+  .menu-collapsed #hamBtn{display:flex}
+}
 .paw-links{display:grid;gap:5px}
 .paw-menu .paw-link{gap:13px;font-size:15px;font-weight:500;color:var(--txt2);width:100%;padding:13px 15px;border-radius:12px}
 .paw-menu .paw-link:nth-child(6){margin-top:23px;position:relative}
@@ -193,7 +208,7 @@ body{isolation:isolate}
   #month-filter select{font-size:12px;padding-inline:10px 26px}
   #month-filter span:first-child{display:none}
   #month-filter span:last-child{right:6px}
-  #hamBtn{display:none}
+  #hamBtn{width:40px;height:40px}
   .phone-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--border);box-shadow:0 -5px 25px #75355208;z-index:500}
   .phone-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--txt3);min-height:50px}
   .phone-tabs button[aria-current],.phone-tabs .selected{color:var(--pink)}

@@ -60,6 +60,7 @@ function initNavigation() {
   let dark=false
   try {dark=localStorage.getItem('paw-theme')==='dark'} catch {}
   applyTheme(dark)
+  try {document.documentElement.classList.toggle('menu-collapsed',localStorage.getItem('paw-menu')==='collapsed')} catch {}
   showNavigation('overview')
   closeMobMenu()
 }
@@ -152,25 +153,42 @@ function toggleTheme(){
 }
 
 const compactMenu=matchMedia('(max-width: 980px)')
+let drawerOpener
+function setDesktopCollapsed(collapsed){
+  document.documentElement.classList.toggle('menu-collapsed',collapsed)
+  try {localStorage.setItem('paw-menu',collapsed?'collapsed':'expanded')} catch {}
+}
 function setDrawer(open){
   const drawer=document.getElementById('SB')
+  const expanded=compactMenu.matches?open:!document.documentElement.classList.contains('menu-collapsed')
   drawer.classList.toggle('mob-open',open)
-  drawer.inert=compactMenu.matches&&!open
+  drawer.inert=!expanded
   document.getElementById('mobBd').classList.toggle('show',open)
   document.getElementById('MC').inert=open
   document.querySelector('.phone-tabs').inert=open
-  for(const id of ['hamBtn','more-links']) document.getElementById(id).setAttribute('aria-expanded',String(open))
+  for(const id of ['hamBtn','more-links','menu-emblem']) document.getElementById(id).setAttribute('aria-expanded',String(expanded))
   document.body.style.overflow=open?'hidden':''
 }
-function openMobMenu(){
-  setDrawer(true)
-  document.querySelector('#SB .compact-only').focus()
+function openMobMenu(opener){
+  drawerOpener=opener
+  if(!compactMenu.matches)setDesktopCollapsed(false)
+  setDrawer(compactMenu.matches)
+  document.getElementById('menu-emblem').focus()
 }
-function closeMobMenu(){setDrawer(false)}
+function closeMobMenu(){
+  const wasOpen=document.getElementById('SB').classList.contains('mob-open')
+  setDrawer(false)
+  if(wasOpen&&drawerOpener?.getClientRects().length)drawerOpener.focus()
+}
+function collapseMenu(){
+  if(compactMenu.matches){closeMobMenu();return}
+  setDesktopCollapsed(true)
+  setDrawer(false)
+  document.getElementById('hamBtn').focus()
+}
 compactMenu.addEventListener('change',closeMobMenu)
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape' && document.getElementById('SB').classList.contains('mob-open')){
     closeMobMenu()
-    document.getElementById(matchMedia('(max-width:760px)').matches?'more-links':'hamBtn').focus()
   }
 })
