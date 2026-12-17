@@ -29,7 +29,7 @@ function pawIcon(name) {
 
 const navGroups = [
   {title:'Dashboard',icon:'home',pages:{overview:'Dashboard'}},
-  {title:'Accounts',icon:'accounts',pages:{myaccounts:'Accounts'}},
+  {title:'Accounts',icon:'accounts',pages:{myaccounts:'Accounts',transactions:'Transactions'}},
   {title:'Budgets',icon:'budget',pages:{mine:'Mine',partner:'Partner'}},
   {title:'Savings',icon:'save',pages:{mysavings:'Mine',partnersavings:'Partner'}},
   {title:'Reports',icon:'bar',pages:{reports:'Reports & history'}},

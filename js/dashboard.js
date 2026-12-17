@@ -12,7 +12,7 @@ function toggleBalance(){
 
 function showBalance(){
   const accounts=S.accounts.filter(account=>account.uid==='u1')
-  const total=accounts.reduce((sum,account)=>sum+acctBalance(account),0)
+  const total=accounts.reduce((sum,account)=>sum+accountFigures(account).balance,0)
   const toggle=document.getElementById('balance-toggle')
   toggle.setAttribute('aria-label',hideBalance?'Show balance':'Hide balance')
   toggle.innerHTML=pawIcon(hideBalance?'hidden':'eye')
@@ -149,7 +149,7 @@ function changeFlow(mode){
 
 function drawCashFlow(period){
   document.querySelectorAll('#flow-type button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===cashChartMode)))
-  const transactions=S.accounts.filter(a=>a.uid==='u1').flatMap(a=>a.transactions||[]).filter(period.includes)
+  const transactions=ledgerEntries().filter(r=>r.accountId && ['Income','Expense'].includes(r.kind) && period.includes(r))
   const series=[
     {type:'income',label:'Income',color:'#36a88e',values:Array(period.days).fill(0)},
     {type:'expense',label:'Expenses',color:'#e65d8c',values:Array(period.days).fill(0)}

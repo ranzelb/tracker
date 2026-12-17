@@ -54,8 +54,7 @@ body{isolation:isolate}
   z-index:1300;width:var(--sb);display:flex;flex-direction:column;padding:0 16px 16px;overflow-y:auto}
 .brand-row,.paw-header{height:92px;flex:none;justify-content:space-between}
 .paw-menu .paw-brand{gap:9px;font:700 18px 'Quicksand',system-ui,sans-serif;letter-spacing:-.6px;padding:0 6px;white-space:nowrap}
-.paw-brand span{width:37px;height:37px;background:#df497c;color:white;justify-content:center;border-radius:13px;transform:rotate(-7deg)}
-.paw-brand svg{width:24px;height:24px}
+.paw-brand .brand-logo{width:38px;height:38px;flex:none;object-fit:contain;border-radius:8px}
 .paw-links{display:grid;gap:5px}
 .paw-menu .paw-link{gap:13px;font-size:15px;font-weight:500;color:var(--txt2);width:100%;padding:13px 15px;border-radius:12px}
 .paw-menu .paw-link:nth-child(6){margin-top:23px;position:relative}
@@ -159,7 +158,7 @@ body{isolation:isolate}
   :root{--sb:196px;--gutter:18px}
   .paw-menu{padding-inline:10px}
   .paw-menu .paw-brand{font-size:16px}
-  .paw-brand span{width:30px;height:30px}
+  .paw-brand .brand-logo{width:32px;height:32px}
 }
 @media(min-width:761px) and (max-width:1200px){
   .dash-layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -249,3 +248,17 @@ body{isolation:isolate}
 @media(prefers-reduced-motion:reduce){
   .mob-bd.show,.modal,.toast{animation:none!important}
 }
+
+#ledger-dialog{border:1px solid var(--border);color:var(--txt);background:var(--bg2);border-radius:16px;padding:22px;width:min(400px,90vw);max-height:90dvh;overflow:auto}
+#ledger-dialog::backdrop{background:#21182170}
+#ledger-form{display:grid;gap:10px}
+#ledger-form label,#ledger-repeat-fields{display:grid;gap:5px}
+#ledger-form [hidden]{display:none}
+#ledger-form input,#ledger-form select,#ledger-filter{font:inherit;padding:8px;border:1px solid var(--border,#dfcbd5);border-radius:8px;max-width:100%}
+.ledger-row,.ledger-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ledger-row{padding:12px 0;border-bottom:1px solid var(--border,#eadce2)}
+.ledger-row strong,.ledger-row small{display:block;overflow-wrap:anywhere}
+.ledger-row small{color:var(--txt2);margin-top:3px}
+#page-transactions .card{margin-bottom:14px}
+#ledger-error{color:var(--danger)}
+#ledger-status:not(:empty){margin:12px 0}

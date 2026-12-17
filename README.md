@@ -32,3 +32,14 @@ Apply `supabase/migrations/202612170001_installment_payments.sql` to the matchin
 Recording or undoing a payment commits the history row, installment count, and optional expense together. A retry from the open payment dialog reuses the request ID. Historical payments without an expense ID cannot identify a corresponding expense, so Undo only reverses the payment record and count for those entries.
 
 For database regression testing, make `@electric-sql/pglite` available to Node and run `node --test tests/installment-database.cjs`. For the offline browser workflow, provide Playwright and Edge and run `node --test tests/installment-browser.cjs`.
+
+
+## Accounts and transactions
+
+Apply `supabase/migrations/202612170002_unified_finance.sql` to the existing Pairly Budget schema before publishing this frontend. In Accounts, the balance is the money held in the account. Available funds equal that balance less the unspent portion of active linked budgets. Standalone budgets track spending separately.
+
+The migration uses historical allocation and return entries to identify the funding account at the time an expense was entered. Expenses with missing or ambiguous funding history remain unassigned. Recorded savings transfers from archived linked budgets are carried forward.
+
+Under Accounts → Transactions, a transfer moves money between two of the signed-in user's accounts. It appears once in history and is excluded from income and expense charts. Weekly and monthly schedules create a due item. Choosing **Record payment** posts one occurrence and advances the due date. A monthly payment scheduled for the 31st uses the last day of shorter months and returns to the 31st when possible.
+
+Run `node --test tests/unified-finance-database.cjs` with PGlite and `node --test tests/unified-finance-browser.cjs` with Playwright and Edge for the transaction and responsive navigation checks.

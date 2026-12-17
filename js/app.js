@@ -55,6 +55,7 @@ let AU='u1' // active user
 
 let S={
   wallet:{u1:[],u2:[]},
+  transfers:[], recurring:[],
   walletSubs:[],            // sub-wallet categories (Cash, GCash, etc.)
   savingsCats:{u1:[],u2:[]}, // savings sub-categories per user
   accounts:[],              // financial accounts
@@ -122,6 +123,7 @@ function getPM(groupId){return document.querySelector(`#${groupId} .pm-btn.sel`)
 let CUR='overview'
 
 function renderPage(p){
+  if(p==='transactions') renderTransactions()
   if(p==='overview')  renderOV()
   if(p==='mine')      renderBP('mine')
   if(p==='partner')   renderBP('partner')
@@ -304,8 +306,8 @@ function renderBContent(scope,bid,isOwn){
       <div class="cd-txt"><strong>days remaining</strong><br><span style="font-size:11px">${fmtD(b.start)} → ${fmtD(b.end)} · Daily avg: ${P(dailyAvg)}/day · Projected: ${P(proj)}</span></div>
     </div>`:`<div class="cdchip"><div class="cd-num">∞</div><div class="cd-txt"><strong>No deadline</strong><br><span style="font-size:11px">Started ${fmtD(b.start)} · Daily avg: ${P(dailyAvg)}/day</span></div></div>`}
     <div class="card card-sm" style="margin-bottom:14px">
-      <div class="chd" style="margin-bottom:10px"><span class="ctitle">${b.type} ${esc(b.title)}</span><div style="display:flex;gap:6px;align-items:center"><span class="badge ${bp>85?'bd':'ba'}">${bp}% used</span>${isOwn?`<button class="btn btn-xs btn-o" onclick="openEditBudget('${scope}','${bid}')">✏️ Edit</button><button class="btn btn-xs btn-d" onclick="delConfirm('🗑️ Delete Budget','Delete &ldquo;${esc(b.title)}&rdquo; and all its expenses?${b.connected?' Connected funds will be returned to My Accounts.':''} This cannot be undone.',()=>delBudget('${scope}','${bid}'))">🗑️ Delete</button>`:''}</div></div>
-      <div style="margin-bottom:8px"><span class="badge ${b.connected?'ba':'bn'}" title="${b.connected?'Deducted from '+(S.accounts.find(a=>a.id===b.acctId)?.name||'My Accounts'):'Not linked to My Accounts'}">${b.connected?'🟢 Connected to My Accounts':'⚪ Independent Funds'}</span></div>
+      <div class="chd" style="margin-bottom:10px"><span class="ctitle">${b.type} ${esc(b.title)}</span><div style="display:flex;gap:6px;align-items:center"><span class="badge ${bp>85?'bd':'ba'}">${bp}% used</span>${isOwn?`<button class="btn btn-xs btn-o" onclick="openEditBudget('${scope}','${bid}')">✏️ Edit</button><button class="btn btn-xs btn-d" onclick="delConfirm('🗑️ Delete Budget','Delete &ldquo;${esc(b.title)}&rdquo;? Expense history will be kept.${b.connected?' Unspent funds will be returned to My Accounts.':''} This cannot be undone.',()=>delBudget('${scope}','${bid}'))">🗑️ Delete</button>`:''}</div></div>
+      <div style="margin-bottom:8px"><span class="badge ${b.connected?'ba':'bn'}" title="${b.connected?'Funds reserved in '+(S.accounts.find(a=>a.id===b.acctId)?.name||'My Accounts'):'Not linked to My Accounts'}">${b.connected?'🟢 Connected to My Accounts':'⚪ Independent Funds'}</span></div>
       <div class="pw" style="height:12px"><div class="pf ${bp>85?'pfd':'pfp'}" style="width:${bp}%"></div></div>
       <div class="pmeta"><span>${P(b.spent)} spent</span><span>${P(rem)} left</span></div>
     </div>
@@ -1061,9 +1063,10 @@ function renderBudgetConnectPreview(){
   const eid=document.getElementById('nb-eid')?.value
   const existing=eid?getBudget(eid):null
   // Funds this same budget already holds in this account aren't "used up" when previewing an edit
-  const availBal=(existing&&existing.connected&&existing.acctId===aid)?bal+existing.allocated:bal
-  const remain=availBal-amt
-  prev.innerHTML=`Available Balance: <strong>${P(availBal)}</strong><br>Amount to Allocate: <strong>${P(amt)}</strong><br>Remaining Balance: <strong style="color:${remain<0?'var(--danger)':'var(--teal)'}">${P(Math.max(remain,remain))}</strong>`
+  const availBal=(existing&&existing.connected&&existing.acctId===aid)?bal+budgetReserve(existing):bal
+  const needed=Math.max(0,amt-(existing?.spent||0))
+  const remain=availBal-needed
+  prev.innerHTML=`Available Balance: <strong>${P(availBal)}</strong><br>Amount to reserve: <strong>${P(needed)}</strong><br>Remaining Balance: <strong style="color:${remain<0?'var(--danger)':'var(--teal)'}">${P(remain)}</strong>`
     +(remain<0?`<br><span style="color:var(--danger);font-weight:700">⚠️ Insufficient Funds — only ${P(availBal)} available in this account.</span>`:'')
 }
 
@@ -1203,6 +1206,7 @@ async function createBudget(e){
   const connect=_nbConnect&&(S.accounts||[]).length>0
   const acctId=connect?document.getElementById('nb-acct')?.value:null
   if(connect&&!acctId){showErr('nb-err','Choose an account to connect to');return}
+  if(connect&&amt>acctBalance(S.accounts.find(a=>a.id===acctId))){showErr('nb-err','Insufficient available funds.');return}
   const sbUserId=uid2==='u1'?AU_SB_ID:AU_PARTNER_ID
   const localObj={id:uid(),uid:uid2,title,type,amt,spent:0,start,days:days||null,end:days?addD(start,days-1):null,status:'active',notes,connected:connect,acctId:connect?acctId:null,allocated:connect?amt:0}
   if(SB_READY&&sbUserId){
@@ -1214,7 +1218,7 @@ async function createBudget(e){
   if(!S.budgets[uid2])S.budgets[uid2]=[]
   S.budgets[uid2].push(localObj)
   cm('m-newBudget');buildRepOptions();toast(`"${title}" budget created! 🐱`)
-  if(connect)await loadAllDataFromSB(); else renderPage(CUR)
+  if(connect&&SB_READY&&AU_SB_ID)await loadAllDataFromSB(); else renderPage(CUR)
 }
 
 async function updateBudget(e,bid){
@@ -1232,6 +1236,7 @@ async function updateBudget(e,bid){
   const connect=_nbConnect&&(S.accounts||[]).length>0
   const acctId=connect?document.getElementById('nb-acct')?.value:null
   if(connect&&!acctId){showErr('nb-err','Choose an account to connect to');return}
+  if(connect&&Math.max(0,amt2-b.spent)>acctBalance(S.accounts.find(a=>a.id===acctId))+(b.acctId===acctId?budgetReserve(b):0)){showErr('nb-err','Insufficient available funds.');return}
   const endDate=hasDays?addD(b.start,daysRaw-1):null
   // Update Supabase first — the connection trigger validates funds and can reject
   if(SB_READY&&AU_SB_ID){
@@ -1279,13 +1284,13 @@ async function delBudget(scope,bid){
   const uid2=scope==='mine'?AU:(AU==='u1'?'u2':'u1')
   const b=getBudget(bid)
   const wasConnected=b?.connected
-  if(SB_READY&&AU_SB_ID){ await sbDeleteBudget(bid) }
+  if(SB_READY&&AU_SB_ID){try{await sbDeleteBudget(bid)}catch(error){toast(friendlyDbErr(error,'Could not delete budget'));return}}
   S.budgets[uid2]=(S.budgets[uid2]||[]).filter(x=>x.id!==bid)
-  S.expenses[uid2]=(S.expenses[uid2]||[]).filter(e=>e.bid!==bid)
+  for(const e of S.expenses[uid2]||[])if(e.bid===bid)e.bid=null
   _actTab[scope]=null
   buildRepOptions()
   toast(`"${b?.title||'Budget'}" deleted 🗑️${wasConnected?' — funds returned to My Accounts 💰':''}`)
-  if(wasConnected)await loadAllDataFromSB(); else renderPage(CUR)
+  if(wasConnected&&SB_READY&&AU_SB_ID)await loadAllDataFromSB(); else renderPage(CUR)
 }
 
 // ─── EXPENSES ─────────────────────────────────────────────
@@ -1327,16 +1332,23 @@ async function persistExpense(e){
   const sbUserId=uid2==='u1'?AU_SB_ID:AU_PARTNER_ID
   if(!desc || !Number.isFinite(amt) || amt<=0 || !date){showErr('exp-err','Enter a description, positive amount and date.');return}
   if(!S.expenses[uid2])S.expenses[uid2]=[]
+  const previous=eid?S.expenses[uid2].find(x=>x.id===eid):null
+  const budget=getBudget(bid)
+  const accountId=previous?previous.fundingAccountId:budget?.acctId
+  const account=S.accounts.find(a=>a.id===accountId)
+  if(account && amt-(previous?.amt||0)>Math.max(0,acctBalance(account))+(budget?.acctId===accountId?budgetReserve(budget):0)){
+    showErr('exp-err','Insufficient funds for this expense.');return
+  }
   if(eid){
     if(SB_READY&&sbUserId){const updated=await sbUpdateExpense(eid,{description:desc,amount:amt,expense_date:date,category_id:catId,custom_category:custCat,payment_method:pm}); if(!updated){showErr('exp-err','Expense update was not confirmed. Reload and try again.');return}}
     const idx=S.expenses[uid2].findIndex(x=>x.id===eid);if(idx>-1){S.expenses[uid2][idx]={...S.expenses[uid2][idx],desc,amt,date,catId,custCat,pm};const b=getBudget(bid);if(b)b.spent=Math.max(0,b.spent+(amt-oldAmt))};toast('Expense updated ✏️')
   } else {
-    let newId=uid()
+    let newId=uid(),fundingAccountId=getBudget(bid)?.acctId||null
     if(SB_READY&&sbUserId){
       const saved=await sbCreateExpense({user_id:sbUserId,budget_id:bid,description:desc,amount:amt,expense_date:date,category_id:catId,custom_category:custCat,payment_method:pm})
-      if(saved)newId=saved.id; else{showErr('exp-err','Failed to save');return}
+      if(saved){newId=saved.id;fundingAccountId=saved.funding_account_id||null} else{showErr('exp-err','Failed to save');return}
     }
-    S.expenses[uid2].push({id:newId,uid:uid2,bid,desc,amt,date,catId,custCat,pm})
+    S.expenses[uid2].push({id:newId,uid:uid2,bid,fundingAccountId,desc,amt,date,catId,custCat,pm})
     const b=getBudget(bid);if(b)b.spent+=amt;toast('Expense added! 🐾')
   }
   cm('m-addExp');buildRepOptions();renderPage(CUR)
@@ -1468,8 +1480,10 @@ async function payInst(e){
     } else {
       let expenseId=null
       if (inst.auto) {
+        const account=S.accounts.find(a=>a.id===budget.acctId)
+        if(account&&inst.payAmt>Math.max(0,acctBalance(account))+budgetReserve(budget))throw Error('Insufficient funds for this payment.')
         expenseId=uid()
-        S.expenses[owner].push({id:expenseId,uid:owner,bid:budget.id,desc:'Installment: '+inst.name,
+        S.expenses[owner].push({id:expenseId,uid:owner,bid:budget.id,fundingAccountId:budget.acctId||null,desc:'Installment: '+inst.name,
           amt:inst.payAmt,date,catId:category.id,pm:inst.pm,custCat:''})
         budget.spent+=inst.payAmt
       }
@@ -2722,10 +2736,7 @@ async function deleteWalletTxn(scope, tid){
 // ── Load wallet transactions from Supabase ──────────────
 async function sbLoadWalletTxns(userId){
   if(!SB_READY) return []
-  const { data, error } = await _sb.from('wallet_transactions')
-    .select('*').eq('user_id', userId).order('transaction_date', { ascending: false })
-  if(error) throw error
-  return data || []
+  return sbReadAll(()=>_sb.from('wallet_transactions').select('*').eq('user_id',userId).order('transaction_date',{ascending:false}))
 }
 
 
@@ -2824,7 +2835,7 @@ async function saveWalletSubTxn(e){
 async function deleteWalletTxn2(wid,tid){
   if(!confirm('Delete this transaction?'))return
   const w=S.walletSubs.find(x=>x.id===wid);if(!w)return
-  if(SB_READY&&AU_SB_ID)await _sb.from('account_transactions').delete().eq('id',tid)
+  if(SB_READY&&AU_SB_ID){const {error}=await _sb.from('account_transactions').delete().eq('id',tid).select('id').single();if(error){toast(friendlyDbErr(error,'Could not delete transaction'));return}}
   w.transactions=(w.transactions||[]).filter(t=>t.id!==tid)
   toast('Transaction deleted 🗑️');renderWallet('mine')
 }
@@ -3189,7 +3200,8 @@ async function deleteAccount(aid){
     msg=`This account is connected to ${connectedBudgets.length} budget(s), ${connectedSavings.length} savings goal(s), ${connectedGoals.length} shared goal(s) and ${connectedFunds.length} date-budget fund(s). Deleting it will unlink them (their money stays where it is, but they'll no longer be tracked against this account). Continue?`
   }
   if(!confirm(msg))return
-  if(SB_READY&&AU_SB_ID)await _sb.from('financial_accounts').delete().eq('id',aid)
+  if(S.transfers.some(t=>t.from_account===aid||t.to_account===aid)||S.recurring.some(r=>r.account_id===aid)){toast('This account has transfer or recurring history and must be kept.');return}
+  if(SB_READY&&AU_SB_ID){const {error}=await _sb.from('financial_accounts').delete().eq('id',aid).select('id').single();if(error){toast(friendlyDbErr(error,'Could not delete account'));return}}
   S.accounts=S.accounts.filter(a=>a.id!==aid)
   toast('Account deleted 🗑️')
   if(totalLinked)await Promise.all([loadAllDataFromSB(),loadDateBudgetFromSB()]); else renderPage(CUR)
@@ -3224,6 +3236,7 @@ async function saveAcctTxn(e){
   const [linkType,linkId]=linkVal?linkVal.split(':'):[null,null]
   if(!desc||!amt||amt<=0||!date){showErr('acct-txn-err','Fill all required fields');return}
   const acct=S.accounts.find(a=>a.id===aid);if(!acct){showErr('acct-txn-err','Account not found');return}
+  if(_acctTxnType==='expense'&&amt>acctBalance(acct)){showErr('acct-txn-err','Insufficient available funds.');return}
   const txn={id:uid(),aid,desc,amt,type:_acctTxnType,date,cat,bid:linkType==='budget'?linkId:null,sgid:linkType==='savings'?linkId:null}
   if(SB_READY&&AU_SB_ID){
     const dbRow={
@@ -3245,7 +3258,8 @@ async function saveAcctTxn(e){
 async function deleteAcctTxn(aid,tid){
   if(!confirm('Delete this transaction?'))return
   const acct=S.accounts.find(a=>a.id===aid);if(!acct)return
-  if(SB_READY&&AU_SB_ID)await _sb.from('account_transactions').delete().eq('id',tid)
+  const row=acct.transactions.find(t=>t.id===tid);if(!row||row.recurringId||(row.src&&row.src!=='manual'))return
+  if(SB_READY&&AU_SB_ID){const {error}=await _sb.from('account_transactions').delete().eq('id',tid).select('id').single();if(error){toast(friendlyDbErr(error,'Could not delete transaction'));return}}
   acct.transactions=(acct.transactions||[]).filter(t=>t.id!==tid)
   toast('Transaction deleted 🗑️');renderPage(CUR)
 }
@@ -3255,12 +3269,8 @@ function renderAccounts(){
   const titleEl=document.getElementById('myaccounts-title')
   if(titleEl)titleEl.textContent=`${USERS[AU].name}'s Accounts 🏧`
   const accounts=S.accounts||[]
-  const grandTotal=accounts.reduce((s,a)=>{
-    const txns=a.transactions||[]
-    const inc=txns.filter(t=>t.type==='income').reduce((x,t)=>x+t.amt,0)
-    const exp=txns.filter(t=>t.type==='expense').reduce((x,t)=>x+t.amt,0)
-    return s+(a.openingBalance||0)+inc-exp
-  },0)
+  const history=ledgerEntries()
+  const grandTotal=accounts.reduce((sum,a)=>sum+accountFigures(a).balance,0)
 
   el.innerHTML=`
     <div class="wallet-hero" style="background:linear-gradient(135deg,var(--pink),var(--purple))">
@@ -3271,11 +3281,12 @@ function renderAccounts(){
     ${accounts.length===0
       ?`<div class="card"><div class="empty"><div class="empty-ico">🏧</div><div class="empty-t">No accounts yet</div><p>Create your first account to start tracking!</p></div></div>`
       :accounts.map(a=>{
-          const txns=a.transactions||[]
-          const inc=txns.filter(t=>t.type==='income').reduce((s,t)=>s+t.amt,0)
-          const exp=txns.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amt,0)
-          const bal=(a.openingBalance||0)+inc-exp
-          const sorted=[...txns].sort((x,y)=>y.date.localeCompare(x.date))
+          const {balance:bal,reserved,available}=accountFigures(a)
+          const sorted=history.filter(t=>t.accountId===a.id||t.fromAccount===a.id||t.toAccount===a.id).map(t=>{
+            if(t.kind!=='Transfer')return t
+            const incoming=t.toAccount===a.id
+            return {...t,type:incoming?'income':'expense',desc:t.detail}
+          })
           const connectedBudgets=(S.budgets.u1||[]).filter(b=>b.connected&&b.acctId===a.id)
           const connectedSavings=(S.savingsCats.u1||[]).filter(c=>c.connected&&c.acctId===a.id)
           const connectedGoals=(S.goals||[]).filter(g=>g.connected&&g.acctId===a.id)
@@ -3296,7 +3307,7 @@ function renderAccounts(){
             <div class="chd" style="margin-bottom:12px">
               <div>
                 <div style="font-size:16px;font-weight:700">${a.type} ${esc(a.name)}</div>
-                <div style="font-size:11px;color:var(--txt3);margin-top:2px">Balance: <strong style="color:${bal>=0?'#34c759':'#ff3b30'};font-size:14px">${P(bal)}</strong> &nbsp;·&nbsp; 💚 ${P((a.openingBalance||0)+inc)} in &nbsp;·&nbsp; ❤️ ${P(exp)} out${addedStr?` &nbsp;·&nbsp; 📅 Added: ${addedStr}`:''}</div>
+                <div style="font-size:11px;color:var(--txt3);margin-top:2px">Balance: <strong style="color:${bal>=0?'#34c759':'#ff3b30'};font-size:14px">${P(bal)}</strong> &nbsp;·&nbsp; ${P(available)} available &nbsp;·&nbsp; ${P(reserved)} reserved${addedStr?` &nbsp;·&nbsp; 📅 Added: ${addedStr}`:''}</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
                 <button class="btn btn-p btn-xs" onclick="openAddAcctTxn('${a.id}','income')" style="background:linear-gradient(135deg,var(--teal),#27ae60);border:none">💚 Income</button>
@@ -3306,7 +3317,7 @@ function renderAccounts(){
               </div>
             </div>
             ${(connectedBudgets.length||connectedSavings.length||connectedGoals.length||connectedFunds.length)?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-              ${connectedBudgets.map(b=>`<span class="badge ba" title="Budget · ${P(b.allocated)} allocated">🔗 ${esc(b.title)}</span>`).join('')}
+              ${connectedBudgets.map(b=>`<span class="badge ba" title="Budget · ${P(budgetReserve(b))} reserved">🔗 ${esc(b.title)}</span>`).join('')}
               ${connectedSavings.map(c=>`<span class="badge ba" title="My Savings goal">🔗 ${esc(c.name)}</span>`).join('')}
               ${connectedGoals.map(g=>`<span class="badge ba" title="Shared goal">🔗 ${esc(g.title)}</span>`).join('')}
               ${connectedFunds.length?`<span class="badge ba" title="Monthly Date Budget fund entries">🔗 Monthly Date Budget (${connectedFunds.length})</span>`:''}
@@ -3318,7 +3329,7 @@ function renderAccounts(){
                   <div class="txn-icon ${t.type==='income'?'inc':'exp'}">${txnIcon(t)}</div>
                   <div class="txn-info"><div class="txn-desc">${esc(t.desc)}</div><div class="txn-meta">${fmtD(t.date)}${t.cat?' · '+esc(t.cat):''}</div></div>
                   <div class="txn-amt ${t.type==='income'?'inc':'exp'}">${t.type==='income'?'+':'-'}${P(t.amt)}</div>
-                  <button class="txn-del" onclick="deleteAcctTxn('${a.id}','${t.id}')" title="Delete">🗑️</button>
+                  ${(a.transactions||[]).some(row=>row.id===t.id&&!row.recurringId&&(!row.src||row.src==='manual'))?`<button class="txn-del" onclick="deleteAcctTxn('${a.id}','${t.id}')" title="Delete">🗑️</button>`: ''}
                 </div>`).join('')}
               ${sorted.length>10?`<div style="text-align:center;padding:8px;font-size:12px;color:var(--txt3)">+${sorted.length-10} more transactions</div>`:''}</div>`
             }
@@ -3327,14 +3338,6 @@ function renderAccounts(){
     }`
 }
 
-async function sbLoadWalletSubs(){
-  if(!SB_READY||!AU_SB_ID) return []
-  const {data,error}=await _sb.from('financial_accounts')
-    .select('*, account_transactions(*)')
-    .eq('user_id',AU_SB_ID).eq('account_section','wallet')
-  if(error) throw error
-  return data||[]
-}
 async function sbLoadSavingsCats(userId){
   if(!SB_READY) return []
   const {data,error}=await _sb.from('personal_savings_goals')
@@ -3344,12 +3347,14 @@ async function sbLoadSavingsCats(userId){
   return data||[]
 }
 async function sbLoadAccounts(){
-  if(!SB_READY||!AU_SB_ID) return []
-  const {data,error}=await _sb.from('financial_accounts')
-    .select('*, account_transactions(*)')
-    .eq('user_id',AU_SB_ID)
-  if(error) throw error
-  return data||[]
+  const owner=AU_SB_ID
+  if(!SB_READY||!owner)return []
+  const [accounts,transactions]=await Promise.all([
+    loadLedgerRows('financial_accounts',owner),loadLedgerRows('account_transactions',owner)
+  ])
+  const byId=new Map(accounts.map(a=>[a.id,{...a,account_transactions:[]}]))
+  for(const t of transactions)byId.get(t.account_id)?.account_transactions.push(t)
+  return [...byId.values()]
 }
 
 // ── Visibility listener: if the browser throttled us while in the
@@ -3583,6 +3588,7 @@ function resetLocalData(){
   loadFailures.clear()
   document.getElementById('data-error').hidden=true
   S.budgets={u1:[],u2:[]}; S.expenses={u1:[],u2:[]}; S.insts={u1:[],u2:[]}
+  ledgerEl('dialog')?.close(); S.transfers=[]; S.recurring=[];
   S.instPays=[]; S.goals=[]; S.dateBudget={cats:[],expenses:[],funds:[]}; S.todos=[]; S.wishlist={u1:[],u2:[]}; S.schedule={u1:[],u2:[]}; S.accounts=[]; S.walletSubs=[]; S.savingsCats={u1:[],u2:[]}; S.budgetHistory=[]
 }
 
@@ -3628,8 +3634,8 @@ async function loadAllDataFromSB(){
     const [
       budgets, expenses, insts, goals, todos, wl, sched, userCats,
       pb, pe, pi, pt, pw, ps,
-      walletTxns, acctRaw, walletSubsRaw, savingsCatsRaw, partnerSavingsCatsRaw, partnerWalletTxns,
-      budgetHistoryRaw, payments
+      walletTxns, acctRaw, savingsCatsRaw, partnerSavingsCatsRaw, partnerWalletTxns,
+      budgetHistoryRaw, payments, transfers, recurring
     ] = await Promise.all([
       sbCall(sbLoadBudgets(AU_SB_ID)),
       sbCall(sbLoadExpenses(AU_SB_ID)),
@@ -3647,14 +3653,16 @@ async function loadAllDataFromSB(){
       AU_PARTNER_ID ? sbCall(sbLoadSchedule(AU_PARTNER_ID))     : Promise.resolve([]),
       sbCall(sbLoadWalletTxns(AU_SB_ID)),
       sbCall(sbLoadAccounts()),
-      sbCall(sbLoadWalletSubs()),
       sbCall(sbLoadSavingsCats(AU_SB_ID)),
       AU_PARTNER_ID ? sbCall(sbLoadSavingsCats(AU_PARTNER_ID)) : Promise.resolve([]),
       AU_PARTNER_ID ? sbCall(sbLoadWalletTxns(AU_PARTNER_ID)) : Promise.resolve([]),
       sbCall(sbLoadBudgetHistory()),
       sbCall(sbLoadPaymentHistory([AU_SB_ID,AU_PARTNER_ID].filter(Boolean))),
+      sbCall(loadLedgerRows('account_transfers',owner)),
+      sbCall(loadLedgerRows('recurring_payments',owner)),
     ])
     if (obsolete()) return
+    S.transfers=transfers; S.recurring=recurring
     S.instPays=payments.map(p=>{
       const owner=p.user_id===AU_SB_ID?'u1':'u2'
       return {id:p.id,iid:p.installment_id,uid:owner,uname:USERS[owner].name,amt:Number(p.amount),
@@ -3663,8 +3671,8 @@ async function loadAllDataFromSB(){
     // Map results
     S.budgets.u1=(budgets||[]).map(b=>({id:b.id,uid:'u1',title:b.title,type:b.budget_type||'📋 General',amt:parseFloat(b.amount)||0,spent:parseFloat(b.total_spent)||0,start:b.start_date,days:b.duration_days||null,end:b.end_date||null,status:b.status,xfer:parseFloat(b.transferred)||0,notes:b.notes||'',connected:!!b.connected_to_accounts,acctId:b.account_id||null,allocated:parseFloat(b.allocated_amount)||0}))
     S.budgets.u2=(pb||[]).map(b=>({id:b.id,uid:'u2',title:b.title,type:b.budget_type||'📋 General',amt:parseFloat(b.amount)||0,spent:parseFloat(b.total_spent)||0,start:b.start_date,days:b.duration_days||null,end:b.end_date||null,status:b.status,xfer:parseFloat(b.transferred)||0,notes:b.notes||'',connected:!!b.connected_to_accounts,acctId:b.account_id||null,allocated:parseFloat(b.allocated_amount)||0}))
-    S.expenses.u1=(expenses||[]).map(e=>({id:e.id,uid:'u1',bid:e.budget_id,desc:e.description,amt:parseFloat(e.amount)||0,date:e.expense_date,catId:e.category_id||'cat8',pm:e.payment_method||'cash',custCat:e.custom_category||''}))
-    S.expenses.u2=(pe||[]).map(e=>({id:e.id,uid:'u2',bid:e.budget_id,desc:e.description,amt:parseFloat(e.amount)||0,date:e.expense_date,catId:e.category_id||'cat8',pm:e.payment_method||'cash',custCat:e.custom_category||''}))
+    S.expenses.u1=(expenses||[]).map(e=>({id:e.id,uid:'u1',bid:e.budget_id,fundingAccountId:e.funding_account_id||null,desc:e.description,amt:parseFloat(e.amount)||0,date:e.expense_date,catId:e.category_id||'cat8',pm:e.payment_method||'cash',custCat:e.custom_category||''}))
+    S.expenses.u2=(pe||[]).map(e=>({id:e.id,uid:'u2',bid:e.budget_id,fundingAccountId:e.funding_account_id||null,desc:e.description,amt:parseFloat(e.amount)||0,date:e.expense_date,catId:e.category_id||'cat8',pm:e.payment_method||'cash',custCat:e.custom_category||''}))
     S.insts.u1=(insts||[]).map(i=>({id:i.id,uid:'u1',bid:i.budget_id||null,name:i.item_name,total:parseFloat(i.total_cost)||0,down:parseFloat(i.down_payment)||0,payAmt:parseFloat(i.payment_amount)||0,freq:i.frequency||'monthly',numPay:i.total_payments||1,paid:i.payments_made||0,nextDue:i.next_due_date,auto:i.auto_add_expense,status:i.status||'active',pm:i.payment_method||'cash'}))
     S.insts.u2=(pi||[]).map(i=>({id:i.id,uid:'u2',bid:i.budget_id||null,name:i.item_name,total:parseFloat(i.total_cost)||0,down:parseFloat(i.down_payment)||0,payAmt:parseFloat(i.payment_amount)||0,freq:i.frequency||'monthly',numPay:i.total_payments||1,paid:i.payments_made||0,nextDue:i.next_due_date,auto:i.auto_add_expense,status:i.status||'active',pm:i.payment_method||'cash'}))
     S.goals=(goals||[]).map(g=>({id:g.id,title:g.title,icon:g.icon||'🎯',target:parseFloat(g.target_amount)||0,color:g.color||'#d4537e',connected:!!g.connected_to_accounts,acctId:g.account_id||null,contributions:(g.savings_contributions||[]).map(c=>({id:c.id,uid:c.user_id===AU_SB_ID?'u1':'u2',amt:parseFloat(c.amount)||0,source:c.source||'manual',note:c.note||'',date:c.contribution_date,acctId:c.account_id||null}))}))
@@ -3687,7 +3695,7 @@ async function loadAllDataFromSB(){
       transactions:(a.account_transactions||[]).map(t=>({
         id:t.id,aid:a.id,desc:t.description,amt:parseFloat(t.amount)||0,
         type:t.type,date:t.transaction_date,cat:t.category||'',
-        src:t.txn_source||'manual',bid:t.budget_id||null,sgid:t.savings_id||null,ggid:t.shared_goal_id||null
+        src:t.txn_source||'manual',recurringId:t.recurring_id,bid:t.budget_id||null,sgid:t.savings_id||null,ggid:t.shared_goal_id||null
       }))
     }))
     // Wallet sub-categories (section='wallet')

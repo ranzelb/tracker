@@ -92,12 +92,20 @@ async function sbLinkPartner(myId, partnerCode) {
 }
 
 // ── BUDGET HELPERS ─────────────────────────────────────────
+async function sbReadAll(buildQuery) {
+  const rows=[]
+  const size=250
+  for(let offset=0;;offset+=size){
+    const {data,error}=await buildQuery().order('id').range(offset,offset+size-1)
+    if(error)throw error
+    rows.push(...data)
+    if(data.length<size)return rows
+  }
+}
+
 async function sbLoadBudgets(userId) {
   if (!SB_READY) return []
-  const { data, error } = await _sb.from('budgets')
-    .select('*').eq('user_id', userId).order('start_date', { ascending: false })
-  if (error) throw error
-  return data
+  return sbReadAll(()=>_sb.from('budgets').select('*').eq('user_id',userId).order('start_date',{ascending:false}))
 }
 
 async function sbCreateBudget(budget) {
@@ -115,17 +123,14 @@ async function sbUpdateBudget(id, updates) {
 
 async function sbDeleteBudget(id) {
   if (!SB_READY) return
-  const { error } = await _sb.from('budgets').delete().eq('id', id)
-  if (error) console.error('Budget delete error:', error)
+  const { error } = await _sb.from('budgets').delete().eq('id', id).select('id').single()
+  if (error) throw error
 }
 
 // ── EXPENSE HELPERS ────────────────────────────────────────
 async function sbLoadExpenses(userId) {
   if (!SB_READY) return []
-  const { data, error } = await _sb.from('expenses')
-    .select('*').eq('user_id', userId).order('expense_date', { ascending: false })
-  if (error) throw error
-  return data
+  return sbReadAll(()=>_sb.from('expenses').select('*').eq('user_id',userId).order('expense_date',{ascending:false}))
 }
 
 async function sbCreateExpense(expense) {
@@ -170,9 +175,7 @@ async function sbDeleteInstallment(id) {
 }
 
 async function sbLoadPaymentHistory(userIds) {
-  const {data,error}=await _sb.from('installment_payments').select('*').in('user_id',userIds)
-  if (error) throw error
-  return data || []
+  return sbReadAll(()=>_sb.from('installment_payments').select('*').in('user_id',userIds))
 }
 
 // ── SAVINGS GOAL HELPERS ───────────────────────────────────

@@ -17,7 +17,7 @@
 <div class="shell">
 <aside id="SB" class="paw-menu" aria-label="Main menu">
   <div class="brand-row">
-    <button class="paw-brand" onclick="gp('overview')"><span data-icon="paw"></span>RK Paw Budget</button>
+    <button class="paw-brand" onclick="gp('overview')"><img class="brand-logo" src="styles/rk-logo.jpg" width="38" height="38" alt="">RK Paw Budget</button>
     <button class="icon-action compact-only" onclick="closeMobMenu()" aria-label="Close menu" data-icon="close"></button>
   </div>
   <nav class="paw-links" aria-label="Main" id="main-links"></nav>
@@ -261,6 +261,35 @@
 
 
 <!-- ══════════ MY FINANCIAL ACCOUNTS ══════════ -->
+<section class="page" id="page-transactions">
+  <div class="phd"><div class="ptitle">My transactions</div>
+    <div class="ledger-actions"><button class="btn btn-o" onclick="openLedgerForm('transfer')">Transfer</button>
+    <button class="btn btn-p" onclick="openLedgerForm('schedule')">Add recurring payment</button></div>
+  </div>
+  <div id="ledger-status" role="status"></div>
+  <div class="card"><h3>Recurring payments</h3><p class="psub">Confirm each payment when it comes due.</p><div id="ledger-rules"></div></div>
+  <div class="card"><h3>Transaction history</h3>
+    <label>Show <select id="ledger-filter" onchange="renderTransactions()"><option value="">All activity</option><option>Income</option><option>Expense</option><option>Transfer</option><option>Allocation</option><option>Installment</option></select></label>
+    <div id="ledger-history"></div>
+  </div>
+</section>
+<dialog id="ledger-dialog" aria-labelledby="ledger-title">
+  <form id="ledger-form" onsubmit="saveLedgerForm(event)">
+    <h2 id="ledger-title"></h2>
+    <label id="ledger-from-label" for="ledger-from">Account</label><select id="ledger-from" required></select>
+    <label id="ledger-to-wrap">To account<select id="ledger-to"></select></label>
+    <div id="ledger-repeat-fields">
+      <label>Description<input id="ledger-description" maxlength="150"></label>
+      <label>Type<select id="ledger-kind"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+      <label>Repeat<select id="ledger-frequency"><option value="monthly">Monthly</option><option value="weekly">Weekly</option></select></label>
+    </div>
+    <label>Amount (₱)<input id="ledger-amount" type="number" required min="0.01" step="0.01" inputmode="decimal"></label>
+    <label id="ledger-date-label" for="ledger-date">Date</label><input id="ledger-date" type="date" required>
+    <p id="ledger-error" role="alert"></p>
+    <div class="ledger-actions"><button type="button" class="btn btn-g" onclick="document.getElementById('ledger-dialog').close()">Cancel</button>
+    <button type="submit" class="btn btn-p" id="ledger-submit">Save</button></div>
+  </form>
+</dialog>
 <div class="page" id="page-myaccounts">
   <div class="phd">
     <div><div class="ptitle" id="myaccounts-title">My Accounts 🏧</div><div class="psub">Manage all your personal funds</div></div>
@@ -1079,6 +1108,7 @@
 </div>
 <script src="./js/finance.js"></script>
 <script src="./js/supabase.js"></script>
+<script src="./js/transactions.js"></script>
 <script src="./js/dashboard.js"></script>
 <script src="./js/navigation.js"></script>
 <script src="./js/app.js"></script>
